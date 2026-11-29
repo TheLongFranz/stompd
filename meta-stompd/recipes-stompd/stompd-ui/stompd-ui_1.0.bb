@@ -3,10 +3,10 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/../../..:"
-SRC_URI = "file://ui file://stompd_ui.service"
+SRC_URI = "file://cmake file://CMakeLists.txt file://CMakePresets.json file://ui file://stompd-ui.service"
 S = "${UNPACKDIR}/ui"
 
-SYSTEMD_SERVICE:${PN} = "stompd_ui.service"
+SYSTEMD_SERVICE:${PN} = "stompd-ui.service"
 
 inherit qt6-cmake systemd useradd
 
@@ -18,5 +18,7 @@ GROUPADD_PARAM:${PN} = "--system stompd"
 USERADD_PARAM:${PN} = "--system --no-create-home --shell /bin/false --gid stompd --groups video stompd-ui"
 
 do_install:append() {
-    install -Dm 0644 ${UNPACKDIR}/stompd_ui.service ${D}${systemd_system_unitdir}/stompd_ui.service
+    install -Dm 0644 ${UNPACKDIR}/stompd-ui.service ${D}${systemd_system_unitdir}/stompd-ui.service
 }
+
+EXTRA_OECMAKE = "-DSTOMPD_BUILD_ENGINE=OFF"

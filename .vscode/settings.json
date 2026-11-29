@@ -4,5 +4,6 @@
     "cmake.configureOnOpen": true,
     "cmake.copyCompileCommands": "${workspaceFolder}/compile_commands.json",
     "cmake.parseBuildDiagnostics": false,
-    "clangd.path": "/usr/lib/llvm-23/bin/clangd"
+    "clangd.path": "${env.HOME}/sdk/stompd/sysroots/aarch64-pokysdk-linux/usr/bin/clangd",
+    "clang-format.executable": "/usr/bin/clang-format-23"
 }

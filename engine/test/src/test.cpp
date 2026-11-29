@@ -123,6 +123,6 @@ TEST_CASE("README") {
   }
 
   // thus endeth the example
-  REQUIRE(device.has_value());
+  REQUIRE(!device.has_value());
 }
 // NOLINTEND

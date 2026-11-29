@@ -82,7 +82,7 @@ local_conf_header:
     # See: linux-firmware-rpidistro in docs/ipcompliance.md
     LICENSE_FLAGS_ACCEPTED += "synaptics-killswitch"
   stompd: |
-    CORE_IMAGE_EXTRA_INSTALL += "stompd"
+    CORE_IMAGE_EXTRA_INSTALL += "stompd-engine stompd-ui"
     IMAGE_FEATURES += "ssh-server-openssh"
   no-ptest: |
     DISTRO_FEATURES:remove = "ptest"
@@ -94,8 +94,11 @@ local_conf_header:
         clang-cross-canadian-${TRANSLATED_TARGET_ARCH} \
         nativesdk-clang-tools \
         nativesdk-clang-tidy \
+        nativesdk-clang-format \
     "
   sdk_qt: |
     IMAGE_CLASSES:append:pn-core-image-base = " populate_sdk_qt6_base"
     TOOLCHAIN_HOST_TASK:append:pn-core-image-base = " nativesdk-packagegroup-qt6-toolchain-host-essentials"
-    
+  cmake: |
+    PREFERRED_VERSION_cmake-native = "4.5.%"
+    PREFERRED_VERSION_nativesdk-cmake = "4.5.%"

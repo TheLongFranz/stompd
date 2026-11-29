@@ -9,14 +9,14 @@ import std;
 #define BLOCKING [[clang::blocking]]
 #define NONALLOCATING [[clang::nonallocating]]
 #define ALLOCATING [[clang::allocating]]
-#elif
+#else
 #define NONBLOCKING
 #define BLOCKING
 #define NONALLOCATING
 #define ALLOCATING
 #endif
 
-namespace alsa_min {
+namespace stompd::core {
   export struct audio_process_spec {
     std::uint32_t sample_rate;
     std::uint32_t channels;
@@ -63,4 +63,4 @@ private:
     static constexpr auto m_amp{0.5};
     static constexpr auto m_tau{2.0 * std::numbers::pi};
   };
-} // namespace alsa_min
+}  // namespace stompd::core

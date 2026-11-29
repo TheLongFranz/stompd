@@ -16,14 +16,14 @@ import audio_processor;
 #define BLOCKING [[clang::blocking]]
 #define NONALLOCATING [[clang::nonallocating]]
 #define ALLOCATING [[clang::allocating]]
-#elif
+#else
 #define NONBLOCKING
 #define BLOCKING
 #define NONALLOCATING
 #define ALLOCATING
 #endif
 
-namespace alsa_min {
+namespace stompd::core {
   static constexpr std::uint32_t     default_channel_count{2};
   static constexpr std::uint32_t     default_sample_rate{48'000};
   static constexpr snd_pcm_uframes_t default_period_size{1024};
@@ -370,4 +370,4 @@ public:
       return run(stop, proc, stats);
     }
   };
-} // namespace alsa_min
+} // namespace stompd::core

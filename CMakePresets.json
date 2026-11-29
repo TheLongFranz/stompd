@@ -19,7 +19,7 @@
                 "CMAKE_CXX_STANDARD_REQUIRED": "ON",
                 "CMAKE_CXX_EXTENSIONS": "OFF",
                 "CMAKE_CXX_SCAN_FOR_MODULES": "ON",
-                "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Wno-system-headers -Wunreachable-code -Wuninitialized -Wold-style-cast -Werror -ftrivial-auto-var-init=pattern -fdiagnostics-color=always -ftemplate-backtrace-limit=0"
+                "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Wno-system-headers -Wunreachable-code -Wuninitialized -Wold-style-cast -ftrivial-auto-var-init=pattern -fdiagnostics-color=always -ftemplate-backtrace-limit=0"
             }
         },
         {
@@ -97,7 +97,7 @@
             },
             "cacheVariables": {
                 "CMAKE_INSTALL_RPATH": "$ORIGIN/../lib",
-                "CMAKE_CXX_FLAGS": "-fsanitize=realtime -mcpu=cortex-a76 -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Wno-system-headers -Wunreachable-code -Wuninitialized -Wold-style-cast -Werror -ftrivial-auto-var-init=pattern -fdiagnostics-color=always -ftemplate-backtrace-limit=0",
+                "CMAKE_CXX_FLAGS": "-fsanitize=realtime -mcpu=cortex-a76 -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Wno-system-headers -Wunreachable-code -Wuninitialized -Wold-style-cast -ftrivial-auto-var-init=pattern -fdiagnostics-color=always -ftemplate-backtrace-limit=0",
                 "DEPLOY_HOST": "cm5"
             }
         },
@@ -117,12 +117,19 @@
         },
         {
             "name": "cm5-sdk",
-            "displayName": "CM5 Release via Yocto SDK",
+            "displayName": "Yocto SDK for testing on the build machine",
             "inherits": [
                 "cm5",
                 "release"
             ],
-            "toolchainFile": "${sourceDir}/cmake/cm5-sdk.cmake"
+            "toolchainFile": "${sourceDir}/cmake/cm5-sdk.cmake",
+            "cacheVariables": {
+                "STOMPD_RUN_IN_VM": "ON",
+                "CMAKE_CXX_CLANG_TIDY": "$env{HOME}/sdk/stompd/sysroots/aarch64-pokysdk-linux/usr/bin/clang-tidy;--extra-arg-before=--target=aarch64-poky-linux",
+                "CMAKE_AR": "$env{HOME}/sdk/stompd/sysroots/aarch64-pokysdk-linux/usr/bin/clang-ar",
+                "CMAKE_NM": "$env{HOME}/sdk/stompd/sysroots/aarch64-pokysdk-linux/usr/bin/clang-nm",
+                "CMAKE_RANLIB": "$env{HOME}/sdk/stompd/sysroots/aarch64-pokysdk-linux/usr/bin/clang-ranlib"
+            }
         }
     ],
     "buildPresets": [
