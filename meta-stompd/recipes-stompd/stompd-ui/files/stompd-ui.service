@@ -7,9 +7,9 @@ Type=exec
 User=stompd-ui
 Group=stompd
 
-ExecStart=/usr/bin/stompd-ui
 SupplementaryGroups=video input
 Restart=always
+RestartSec=1
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -22,6 +22,7 @@ LimitRTPRIO=95
 LimitMEMLOCK=infinity
 
 ExecStartPre=/bin/sh -c 'echo uptime=$$(cut -d" " -f1 /proc/uptime); id; echo rtprio=$$(ulimit -r) memlock=$$(ulimit -l)'
+ExecStart=/usr/bin/stompd-ui
 
 [Install]
 WantedBy=multi-user.target

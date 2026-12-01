@@ -21,4 +21,7 @@ find_package(ALSA REQUIRED)
 target_link_libraries(stompd_core_stompd_core PUBLIC ALSA::ALSA)
 target_link_libraries(stompd-engine PRIVATE stompd_core::stompd_core)
 
-add_subdirectory(test)
+install(TARGETS stompd-engine RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(BUILD_TESTING)
+    add_subdirectory(test)
+endif()

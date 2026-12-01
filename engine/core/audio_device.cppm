@@ -24,12 +24,13 @@ import audio_processor;
 #endif
 
 namespace stompd::core {
-  static constexpr std::uint32_t     default_channel_count{2};
-  static constexpr std::uint32_t     default_sample_rate{48'000};
-  static constexpr snd_pcm_uframes_t default_period_size{1024};
-  static constexpr snd_pcm_uframes_t default_buffer_size{4096};
-  static constexpr int               wait_timeout_ms{1000};
-  static constexpr double            pcm_32_scale{2'147'483'648.0}; // 2^31
+  static constexpr std::uint32_t             default_channel_count{2};
+  static constexpr std::uint32_t             default_sample_rate{48'000};
+  static constexpr snd_pcm_uframes_t         default_period_size{1024};
+  static constexpr snd_pcm_uframes_t         default_buffer_size{4096};
+  static constexpr int                       poll_timeout_ms{100};          // max time per poll(), also bounds stop latency
+  static constexpr std::chrono::milliseconds stall_timeout{1000};           // no processed period for this long => device is dead
+  static constexpr double                    pcm_32_scale{2'147'483'648.0}; // 2^31
 
   /**
    * @struct audio_stats: Optional stats used for monitoring the audio device state
@@ -119,6 +120,7 @@ namespace stompd::core {
     std::vector<float>        m_out;
     std::vector<std::int32_t> m_in_raw;
     std::vector<std::int32_t> m_out_raw;
+    std::vector<pollfd>       m_capture_fds;
 
     template<class Func, class... Args>
     [[nodiscard]] static auto try_to(std::string_view message, Func func, Args... args) noexcept NONBLOCKING
@@ -246,6 +248,43 @@ namespace stompd::core {
       return make_alsa_error(static_cast<int>(code), what);
     }
 
+    /**
+     * @fn wait_for_capture()
+     * @brief poll() on the capture stream. Unlike snd_pcm_wait(), which re-polls internally
+     * while revents is empty, this always returns within poll_timeout_ms so the caller can run its stall check.
+     * @return 1 if capture is readable, 0 on timeout/spurious wakeup, negative errno on error
+     */
+    [[nodiscard]] auto wait_for_capture() noexcept NONALLOCATING -> int {
+      const int polled = poll(m_capture_fds.data(), static_cast<nfds_t>(m_capture_fds.size()), poll_timeout_ms);
+      if (polled < 0) {
+        return errno == EINTR ? 0 : -errno;
+      }
+      if (polled == 0) {
+        return 0;
+      }
+
+      std::uint16_t revents{}; // ALSA's API type is unsigned short
+      if (
+        const int err = snd_pcm_poll_descriptors_revents(
+          m_capture.get(), m_capture_fds.data(), static_cast<unsigned int>(m_capture_fds.size()), &revents
+        );
+        err < 0
+      ) {
+        return err;
+      }
+      constexpr auto error_mask = static_cast<std::uint16_t>(static_cast<unsigned>(POLLERR) | static_cast<unsigned>(POLLNVAL));
+      constexpr auto in_mask    = static_cast<std::uint16_t>(POLLIN);
+      if ((revents & error_mask) != 0U) {
+        switch (snd_pcm_state(m_capture.get())) {
+        case SND_PCM_STATE_XRUN:         return -EPIPE;
+        case SND_PCM_STATE_SUSPENDED:    return -ESTRPIPE;
+        case SND_PCM_STATE_DISCONNECTED: return -ENODEV;
+        default:                         return -EIO;
+        }
+      }
+      return (revents & in_mask) != 0U ? 1 : 0;
+    }
+
     static auto to_pcm_32(const float& sample) noexcept NONBLOCKING -> std::int32_t {
       return static_cast<std::int32_t>(std::clamp(sample, -1.0F, 1.0F) * static_cast<double>(std::numeric_limits<std::int32_t>::max()));
     }
@@ -259,6 +298,11 @@ namespace stompd::core {
       m_in.resize(size);
       m_out.resize(size);
       m_out_raw.resize(size);
+
+      const int fd_count = snd_pcm_poll_descriptors_count(m_capture.get());
+      m_capture_fds.resize(static_cast<std::size_t>(std::max(fd_count, 0)));
+      const int filled = snd_pcm_poll_descriptors(m_capture.get(), m_capture_fds.data(), static_cast<unsigned int>(m_capture_fds.size()));
+      m_capture_fds.resize(static_cast<std::size_t>(std::max(filled, 0)));
     }
 
 public:
@@ -310,10 +354,17 @@ public:
         return r;
       }
 
+      // (timeouts, spurious wakeups, short avail, and xrun recoveries that never deliver frames)
+      auto last_progress = std::chrono::steady_clock::now();
+
       while (!stop.stop_requested()) {
-        const int ready = snd_pcm_wait(m_capture.get(), wait_timeout_ms);
+        if (std::chrono::steady_clock::now() - last_progress > stall_timeout) {
+          return make_alsa_error(-EIO, "device stopped responding (no capture frames)");
+        }
+
+        const int ready = wait_for_capture();
         if (ready == 0) {
-          return make_alsa_error(-EIO, "device stopped responding");
+          continue;
         }
 
         if (ready < 0) {
@@ -354,6 +405,7 @@ public:
           continue;
         }
         stats.frames.fetch_add(m_config.period_size, std::memory_order_relaxed);
+        last_progress = std::chrono::steady_clock::now();
       }
       return reset_streams();
     }

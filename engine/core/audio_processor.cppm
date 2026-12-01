@@ -63,4 +63,12 @@ private:
     static constexpr auto m_amp{0.5};
     static constexpr auto m_tau{2.0 * std::numbers::pi};
   };
-}  // namespace stompd::core
+
+  export class gain : public audio_processor {
+public:
+private:
+    float m_gain{};
+  };
+
+  export using audio_processor_chain = std::vector<std::unique_ptr<audio_processor>>;
+} // namespace stompd::core

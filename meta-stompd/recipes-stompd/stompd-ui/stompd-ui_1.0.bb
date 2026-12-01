@@ -10,7 +10,9 @@ SYSTEMD_SERVICE:${PN} = "stompd-ui.service"
 
 inherit qt6-cmake systemd useradd
 
-DEPENDS += "qtbase qtdeclarative qtdeclarative-native"
+TOOLCHAIN = "clang"
+
+DEPENDS += "qtbase qtdeclarative qtdeclarative-native lld-native"
 RDEPENDS:${PN} += "qtbase-plugins qtdeclarative-qmlplugins ttf-dejavu-sans stompd-qt-config"
 
 USERADD_PACKAGES = "${PN}"
@@ -21,4 +23,9 @@ do_install:append() {
     install -Dm 0644 ${UNPACKDIR}/stompd-ui.service ${D}${systemd_system_unitdir}/stompd-ui.service
 }
 
-EXTRA_OECMAKE = "-DSTOMPD_BUILD_ENGINE=OFF"
+EXTRA_OECMAKE = "-DSTOMPD_BUILD_ENGINE=OFF -DBUILD_TESTING=OFF \
+    -DCMAKE_LINKER_TYPE=LLD \
+    -DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS=${STAGING_BINDIR_NATIVE}/clang-scan-deps \
+    -DCMAKE_CXX_STDLIB_MODULES_JSON=${RECIPE_SYSROOT}${libdir}/libstdc++.modules.json"
+
+CXXFLAGS:append = " -U_FORTIFY_SOURCE"
