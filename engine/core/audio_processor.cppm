@@ -64,10 +64,14 @@ private:
     static constexpr auto m_tau{2.0 * std::numbers::pi};
   };
 
+  template<typename T>
+  using processor_parameter = std::atomic<T>;
+
+  // this is a stub, it will go in it's own effects folder eventually
   export class gain : public audio_processor {
 public:
 private:
-    float m_gain{};
+    processor_parameter<float> m_gain;
   };
 
   export using audio_processor_chain = std::vector<std::unique_ptr<audio_processor>>;

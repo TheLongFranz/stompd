@@ -29,7 +29,7 @@ namespace stompd::core {
   static constexpr snd_pcm_uframes_t         default_period_size{1024};
   static constexpr snd_pcm_uframes_t         default_buffer_size{4096};
   static constexpr int                       poll_timeout_ms{100};          // max time per poll(), also bounds stop latency
-  static constexpr std::chrono::milliseconds stall_timeout{1000};           // no processed period for this long => device is dead
+  static constexpr std::chrono::milliseconds stall_timeout{1000};           // no processed period for this long -> device is dead
   static constexpr double                    pcm_32_scale{2'147'483'648.0}; // 2^31
 
   /**

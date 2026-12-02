@@ -1,13 +1,33 @@
 #include <csignal>
 #include <cstdio>
+#include <pthread.h>
+#include <sched.h>
+#include <sys/mman.h>
 #include <unistd.h>
 
 import std;
 import audio_processor;
 import audio_device;
 
-int main() { // NOLINT
+namespace {
+  constexpr int max_priority{99};
+  constexpr int audio_priority{85};
+
+  template<int Priority>
+  concept priority_is_in_range = Priority >= 1 && Priority <= max_priority;
+
+  template<int Priority>
+    requires(priority_is_in_range<Priority>)
+  auto make_current_thread_realtime() -> int {
+    const struct sched_param param{.sched_priority = Priority};
+    return pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+  }
+} // namespace
+
+int main() {
   using namespace std::chrono_literals;
+
+  std::atomic<int> rt_failed{};
 
   sigset_t stop_signals;
   sigemptyset(&stop_signals);
@@ -15,29 +35,40 @@ int main() { // NOLINT
   sigaddset(&stop_signals, SIGTERM);
   pthread_sigmask(SIG_BLOCK, &stop_signals, nullptr);
 
-  stompd::core::audio_device_config config{.channel_count = 2, .sample_rate = 44'100, .period_size = 256, .buffer_size = 1024}; // NOLINT
-  stompd::core::passthrough         proc;                                                                                       // NOLINT
+  stompd::core::audio_stats         stats;
+  stompd::core::audio_device_config config{};
+  stompd::core::passthrough         proc;
   auto                              device = stompd::core::audio_device::open("hw:ToneX", config);
+
   if (!device) {
-    std::println(stderr, "failed to open device: {}", device.error().err_msg);
     return 1;
   }
 
   stompd::core::alsa_result result{};
+
   {
-    std::jthread audio_one{[&](const std::stop_token& stop) {
-      result = device->run(stop, proc);
+    mlockall(MCL_CURRENT | MCL_FUTURE); // could fail
+    std::jthread audio{[&](const std::stop_token& stop) {
+      if (const int err = make_current_thread_realtime<audio_priority>() != 0) {
+        rt_failed.store(err, std::memory_order_relaxed);
+      }
+
+      result = device->run(stop, proc, stats);
       if (!stop.stop_requested()) {
         // Audio thread died on its own: wake main so the process exits and systemd sees the failure.
         kill(getpid(), SIGTERM);
       }
     }};
-    int          sig{};
+
+    if (const int err = rt_failed.load(std::memory_order_relaxed); err != 0) {
+      std::fprintf(stderr, "warning: audio thread not realtime: %s\n", std::generic_category().message(err).c_str()); // NOLINT
+    }
+
+    int sig{};
     sigwait(&stop_signals, &sig);
   }
 
   if (!result.has_value()) {
-    std::println(stderr, "audio thread failed: {}", result.error().err_msg);
     return 1;
   }
 }
