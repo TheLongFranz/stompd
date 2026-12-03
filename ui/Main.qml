@@ -5,7 +5,11 @@ ApplicationWindow {
     visible: true
     width: 800
     height: 480
-    title: "hello-world"
+    title: "stompd"
+
+    Row {
+        height: 100
+    }
 
     Column {
         anchors.centerIn: parent
@@ -13,13 +17,13 @@ ApplicationWindow {
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "hello-world"
+            text: "stompd"
             font.pixelSize: 48
         }
 
         Button {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Close"
+            text: "Exit UI"
             font.pixelSize: 24
             onClicked: Qt.quit()
         }
