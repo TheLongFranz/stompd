@@ -1,25 +1,24 @@
 [project]
-site_url = "https://www.example.com/"
+site_url = "https://stompd.thelongfranz.com/"
 site_name = "Documentation"
-# site_description = "Your project description"
-# site_author = "Your name"
+# site_description = "Raspberry Pi CM5-based audio multi-effects processor"
+# site_author = "TheLongFranz"
 
 # copyright = "Copyright &copy; 2026 Your name"
 
-# repo_url = "https://github.com/user/repo"
-# repo_name = "user/repo"
+# repo_url = "https://github.com/TheLongFranz/stompd"
+# repo_name = "TheLongFranz/stompd"
 # edit_uri = "edit/main/docs/"
 
 nav = [
-  { "Get started" = "index.md" },
-  { "Markdown in 5min" = "markdown.md" },
+  { "Home" = "index.md" }
 ]
 
 # extra_css = ["stylesheets/extra.css"]
 # extra_javascript = ["javascripts/extra.js"]
 
 [project.theme]
-# variant = "classic"
+# variant = "modern"
 # custom_dir = "overrides"
 # favicon = "images/favicon.png"
 language = "en"
